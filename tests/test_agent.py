@@ -107,6 +107,32 @@ def test_api_204_on_invalid(monkeypatch):
     assert TestClient(app).post("/a2a/tasks", json=FIXTURE).status_code == 204
 
 
+def without_batch_in_stock(t: AgentTask) -> AgentTask:
+    """The orchestrator's shape: task.stock lists the other SKUs only."""
+    t.stock = [s for s in t.stock if s.sku != t.batch.sku]
+    return t
+
+
+async def test_batch_missing_from_stock_still_bundles(monkeypatch):
+    fake_draft(monkeypatch)
+    p = await agent.propose(without_batch_in_stock(task()))
+    assert (p.price, p.bundle_price, p.items) == (50.0, 150.0, ["MILK-1L", "OATS-500"])
+
+
+async def test_batch_missing_from_stock_fallback(azure):
+    with respx.mock(assert_all_called=False) as m:
+        m.route(host="fake.openai.azure.com").mock(side_effect=httpx.ConnectError("down"))
+        p = await agent.propose(without_batch_in_stock(task()))
+    assert p.items == ["MILK-1L", "BREAD-WHT", "OATS-500"] and p.price == 51.0
+
+
+async def test_sold_out_batch_is_none(monkeypatch):
+    fake_draft(monkeypatch)
+    t = without_batch_in_stock(task())
+    t.batch = t.batch.model_copy(update={"units": 0})
+    assert await agent.propose(t) is None
+
+
 @pytest.mark.integration
 @pytest.mark.skipif(not os.getenv("AZURE_OPENAI_API_KEY"), reason="needs Azure OpenAI")
 async def test_real_llm_bundle():
