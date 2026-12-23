@@ -1,15 +1,24 @@
 """bundle_agent (C, :8202): Bundle & Recipe agent (LLM)."""
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Response
 
 from dsd_contracts import AgentTask, Proposal
 
-from .agent import propose
+from .agent import propose, warm_up
 from .logging_setup import setup_logging
 from .settings import settings
 
 SERVICE = "bundle_agent"
 log = setup_logging(SERVICE, settings.log_level)
-app = FastAPI(title=SERVICE, description="Bundle & Recipe agent (LLM)")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    warm_up()
+    yield
+
+app = FastAPI(title=SERVICE, description="Bundle & Recipe agent (LLM)", lifespan=lifespan)
 
 
 @app.get("/health")

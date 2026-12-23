@@ -95,6 +95,19 @@ def _structured_llm():
     return _llm
 
 
+def warm_up() -> bool:
+    """Build the model client at startup: importing langchain_openai alone takes seconds, which the first
+    request would otherwise pay inside the orchestrator's agent timeout. Never fails startup."""
+    if not (settings.azure_openai_endpoint and settings.azure_openai_api_key):
+        return False
+    try:
+        _structured_llm()
+        return True
+    except Exception as e:
+        log.warning(f"model client warm-up failed ({type(e).__name__}: {e}); will retry on first request")
+        return False
+
+
 async def draft_bundle(task: AgentTask) -> BundleDraft:
     if not (settings.azure_openai_endpoint and settings.azure_openai_api_key):
         raise RuntimeError("Azure OpenAI is not configured")
