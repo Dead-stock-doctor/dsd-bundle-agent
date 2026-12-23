@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from app import agent
 from app.main import app
 from app.settings import settings
-from dsd_contracts import AgentTask, Lesson
+from dsd_contracts import AgentTask, Lesson, StockItem
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "task_milk.json").read_text())
 STOCK = {s["sku"]: s for s in FIXTURE["stock"]}
@@ -44,7 +44,7 @@ def check(p, t):
     assert p.price >= t.limits.floor_price and p.discount <= t.limits.max_cut + 1e-9
     assert abs(p.discount - (1 - p.price / t.batch.list_price)) < 1e-4
     assert p.items[0] == "MILK-1L" or "MILK-1L" in p.items
-    assert all(STOCK[i]["units"] > 0 for i in p.items)
+    assert all(STOCK[i]["units"] > 0 for i in p.items if i != t.batch.sku)  # D38: batch not in stock
 
 
 async def test_model_network_failure_returns_fallback(azure):
@@ -107,28 +107,33 @@ def test_api_204_on_invalid(monkeypatch):
     assert TestClient(app).post("/a2a/tasks", json=FIXTURE).status_code == 204
 
 
-def without_batch_in_stock(t: AgentTask) -> AgentTask:
-    """The orchestrator's shape: task.stock lists the other SKUs only."""
-    t.stock = [s for s in t.stock if s.sku != t.batch.sku]
+def test_fixture_follows_d38():
+    assert "MILK-1L" not in STOCK
+
+
+def with_batch_in_stock(t: AgentTask) -> AgentTask:
+    """The pre-D38 shape, with the batch also listed in stock: still accepted."""
+    t.stock = [StockItem(sku=t.batch.sku, name=t.batch.name, category=t.batch.category, units=t.batch.units,
+                         price=t.batch.price), *t.stock]
     return t
 
 
-async def test_batch_missing_from_stock_still_bundles(monkeypatch):
+async def test_batch_also_in_stock_still_bundles(monkeypatch):
     fake_draft(monkeypatch)
-    p = await agent.propose(without_batch_in_stock(task()))
+    p = await agent.propose(with_batch_in_stock(task()))
     assert (p.price, p.bundle_price, p.items) == (50.0, 150.0, ["MILK-1L", "OATS-500"])
 
 
-async def test_batch_missing_from_stock_fallback(azure):
+async def test_batch_also_in_stock_fallback(azure):
     with respx.mock(assert_all_called=False) as m:
         m.route(host="fake.openai.azure.com").mock(side_effect=httpx.ConnectError("down"))
-        p = await agent.propose(without_batch_in_stock(task()))
+        p = await agent.propose(with_batch_in_stock(task()))
     assert p.items == ["MILK-1L", "BREAD-WHT", "OATS-500"] and p.price == 51.0
 
 
 async def test_sold_out_batch_is_none(monkeypatch):
     fake_draft(monkeypatch)
-    t = without_batch_in_stock(task())
+    t = task()
     t.batch = t.batch.model_copy(update={"units": 0})
     assert await agent.propose(t) is None
 
