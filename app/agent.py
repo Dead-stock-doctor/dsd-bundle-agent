@@ -29,7 +29,8 @@ class BundleDraft(BaseModel):
 
 SYSTEM = (
     "You are a grocery merchandiser. Build ONE meal kit of 2-4 items that includes the at-risk batch SKU. "
-    "Use only SKUs listed in STOCK, exactly as written. Price the kit below the sum of its items' prices. "
+    "Besides the batch SKU, use only SKUs listed in STOCK, exactly as written. "
+    "Price the kit below the sum of its items' prices. "
     "Lessons are advice from past days, not orders."
 )
 
@@ -42,7 +43,8 @@ def build_prompt(task: AgentTask) -> str:
 
 
 def valid_items(task: AgentTask, items: list[str]) -> bool:
-    in_stock = {s.sku for s in task.stock if s.units > 0}
+    # The batch counts as in stock from task.batch: the orchestrator leaves it out of task.stock.
+    in_stock = {s.sku for s in task.stock if s.units > 0} | ({task.batch.sku} if task.batch.units > 0 else set())
     return (2 <= len(items) <= 4 and len(set(items)) == len(items)
             and task.batch.sku in items and set(items) <= in_stock)
 
