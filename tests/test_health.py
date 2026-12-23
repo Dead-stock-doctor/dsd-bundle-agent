@@ -24,5 +24,6 @@ def test_a2a_returns_valid_proposal():
     p = Proposal.model_validate(r.json())
     assert r.status_code == 200 and p.agent == "bundle" and p.action == "bundle"
     in_stock = {s["sku"] for s in FIXTURE["stock"] if s["units"] > 0}
-    assert "MILK-1L" in p.items and set(p.items) <= in_stock
+    assert "MILK-1L" not in in_stock  # D38: the batch is only in task.batch
+    assert "MILK-1L" in p.items and set(p.items) <= in_stock | {"MILK-1L"}
     assert p.price >= FIXTURE["limits"]["floor_price"] and p.bundle_price > p.price
