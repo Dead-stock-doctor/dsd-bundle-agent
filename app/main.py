@@ -1,15 +1,15 @@
-"""bundle_agent (C, :8202): Bundle & Recipe agent (LLM). Stub: endpoints answer 501 until C builds them."""
+"""bundle_agent (C, :8202): Bundle & Recipe agent (LLM)."""
 from fastapi import FastAPI, Response
-from fastapi.responses import JSONResponse
 
 from dsd_contracts import AgentTask, Proposal
 
-SERVICE, OWNER = "bundle_agent", "C"
-app = FastAPI(title="bundle_agent", description="Bundle & Recipe agent (LLM)")
+from .agent import propose
+from .logging_setup import setup_logging
+from .settings import settings
 
-
-def todo() -> JSONResponse:
-    return JSONResponse(status_code=501, content={"todo": OWNER})
+SERVICE = "bundle_agent"
+log = setup_logging(SERVICE, settings.log_level)
+app = FastAPI(title=SERVICE, description="Bundle & Recipe agent (LLM)")
 
 
 @app.get("/health")
@@ -17,6 +17,10 @@ async def health() -> dict:
     return {"service": SERVICE, "status": "ok"}
 
 
-@app.post("/a2a/tasks", response_model=Proposal, status_code=200, responses={204: {"description": "No proposal"}})
+@app.post("/a2a/tasks", response_model=Proposal, responses={204: {"description": "No valid bundle"}})
 async def a2a_task(task: AgentTask):
-    return Response(status_code=204)  # TODO (C): propose
+    p = await propose(task)
+    if p is None:
+        return Response(status_code=204)
+    log.info(f"bundle {p.items} price={p.price} kit={p.bundle_price}", extra={"run_id": task.run_id})
+    return p
