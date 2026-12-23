@@ -9,7 +9,12 @@ dependencies = [
   "fastapi>=0.115",
   "uvicorn[standard]>=0.30",
   "pydantic-settings>=2.3",
+  "langchain-openai>=0.2",
+  "langfuse>=2.50",
 ]
+
+[dependency-groups]
+dev = ["respx>=0.21"]
 
 [tool.uv.sources]
 dsd-contracts = { workspace = true }
@@ -19,3 +24,4 @@ dsd-common = { workspace = true }
 pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["integration: needs real Azure OpenAI"]
