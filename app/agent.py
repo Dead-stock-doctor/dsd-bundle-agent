@@ -91,7 +91,7 @@ def _structured_llm():
         _llm = AzureChatOpenAI(
             azure_endpoint=settings.azure_openai_endpoint, api_key=settings.azure_openai_api_key,
             api_version=settings.azure_openai_api_version, azure_deployment=settings.azure_openai_chat_mini,
-            temperature=0.2, timeout=LLM_TIMEOUT_S, max_retries=0,
+            temperature=settings.bundle_temperature, timeout=LLM_TIMEOUT_S, max_retries=0,
         ).with_structured_output(BundleDraft)
     return _llm
 

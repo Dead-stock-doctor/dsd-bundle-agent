@@ -31,3 +31,10 @@ def test_warm_up_failure_never_blocks_startup(monkeypatch):
     assert agent.warm_up() is False
     with TestClient(app) as c:  # lifespan runs warm_up
         assert c.get("/health").status_code == 200
+
+
+def test_temperature_comes_from_settings(monkeypatch):
+    configure(monkeypatch)
+    monkeypatch.setattr(settings, "bundle_temperature", 0.0)
+    agent.warm_up()
+    assert agent._llm.first.temperature == 0.0
