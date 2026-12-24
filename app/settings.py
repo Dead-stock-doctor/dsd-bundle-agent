@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     azure_openai_api_key: str = ""
     azure_openai_api_version: str = ""
     azure_openai_chat_mini: str = "gpt-4.1-mini"  # gpt-4o-mini: no new deployments
+    bundle_temperature: float = 0.2  # set 0 for experiments, so learning-off and -on runs get the same kits
     langfuse_public_key: str = ""
     langfuse_secret_key: str = ""
     langfuse_host: str = "https://cloud.langfuse.com"
