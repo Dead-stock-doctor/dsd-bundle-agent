@@ -33,7 +33,7 @@ def azure(monkeypatch):
 
 def fake_draft(monkeypatch, **kw):
     d = agent.BundleDraft(**{"items": ["MILK-1L", "OATS-500"], "bundle_price": 150, "name": "Overnight oats",
-                             "rationale": "milk + oats", **kw})
+                             "rationale": "milk + oats", "lessons_used": [], **kw})
 
     async def _d(t):
         return d
@@ -67,9 +67,9 @@ async def test_timeout_returns_fallback(azure, monkeypatch):
 
 
 async def test_valid_draft_price_split(monkeypatch):
-    fake_draft(monkeypatch)
+    fake_draft(monkeypatch, lessons_used=["L1", "invented"])  # L2 was given but not followed
     t = task()
-    t.lessons = [Lesson(lesson_id="L1", situation="s", advice="a", alpha=3, beta=1, status="active")]
+    t.lessons = [Lesson(lesson_id=i, situation="s", advice="a", alpha=3, beta=1, status="active") for i in ("L1", "L2")]
     p = await agent.propose(t)
     # 150 * 60 / 180 = 50
     assert (p.price, p.bundle_price, p.discount, p.confidence) == (50.0, 150.0, 0.1667, 0.5)

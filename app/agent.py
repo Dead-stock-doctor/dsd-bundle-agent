@@ -25,19 +25,20 @@ class BundleDraft(BaseModel):
     bundle_price: float = Field(description="price of the whole kit in rupees")
     name: str
     rationale: str
+    lessons_used: list[str] = Field(description="lesson_id of each lesson that changed this kit; empty if none did")
 
 
 SYSTEM = (
     "You are a grocery merchandiser. Build ONE meal kit of 2-4 items that includes the at-risk batch SKU. "
     "Besides the batch SKU, use only SKUs listed in STOCK, exactly as written. "
     "Price the kit below the sum of its items' prices. "
-    "Lessons are advice from past days, not orders."
+    "Lessons are advice from past days, not orders. In lessons_used, name only the lessons you followed."
 )
 
 
 def build_prompt(task: AgentTask) -> str:
     stock = [s.model_dump() for s in task.stock if s.units > 0]
-    lessons = [{"situation": lesson.situation, "advice": lesson.advice} for lesson in task.lessons]
+    lessons = [{"lesson_id": lesson.lesson_id, "situation": lesson.situation, "advice": lesson.advice} for lesson in task.lessons]
     return (f"AT-RISK BATCH: {task.batch.model_dump_json()}\nSTOCK: {json.dumps(stock)}\n"
             f"CONTEXT: {task.context.model_dump_json()}\nLESSONS: {json.dumps(lessons)}")
 
@@ -134,4 +135,4 @@ async def propose(task: AgentTask) -> Proposal | None:
         log.info(f"invalid draft items {d.items}", extra={"run_id": task.run_id})
         return None
     return to_proposal(task, d.items, d.bundle_price, f"{d.name}: {d.rationale}", LLM_CONFIDENCE,
-                       [lesson.lesson_id for lesson in task.lessons])
+                       [lesson.lesson_id for lesson in task.lessons if lesson.lesson_id in d.lessons_used])

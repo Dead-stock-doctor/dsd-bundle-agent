@@ -12,8 +12,9 @@ Bundle & Recipe agent (LLM): proposes a 2–4 item meal kit around the at-risk b
 
 ## How it works
 
-- `AzureChatOpenAI` (`AZURE_OPENAI_CHAT_MINI`, temperature 0.2) → `BundleDraft {items, bundle_price, name, rationale}`,
+- `AzureChatOpenAI` (`AZURE_OPENAI_CHAT_MINI`, temperature 0.2) → `BundleDraft {items, bundle_price, name, rationale, lessons_used}`,
   Langfuse-traced (v2 or v3 handler) with `metadata.run_id`.
+- Cites only the lessons the model says it followed, and only those it was given.
 - 204 unless the items are 2–4 distinct in-stock SKUs including the batch SKU.
 - Price split: `price = bundle_price × list_price / Σ item list prices` (batch `list_price` + the others' shelf prices),
   raised to `limits.floor_price` (and `bundle_price` with it); 204 if `discount = 1 − price / list_price > max_cut`.
