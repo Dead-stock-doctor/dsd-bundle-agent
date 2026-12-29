@@ -152,3 +152,19 @@ async def test_a_retired_lesson_is_never_shown_or_cited(monkeypatch):
                  Lesson(lesson_id="R1", situation="s", advice="old advice", alpha=1, beta=5, status="retired")]
     assert "R1" not in agent.build_prompt(t) and "L1" in agent.build_prompt(t)
     assert (await agent.propose(t)).lesson_ids == ["L1"]
+
+
+async def test_model_calls_and_fallbacks_are_counted(azure, monkeypatch):
+    """D61: dsd_llm_calls_total{component="bundle_agent"} by outcome."""
+    from prometheus_client import REGISTRY
+
+    def n(outcome):
+        return REGISTRY.get_sample_value("dsd_llm_calls_total", {"component": "bundle_agent", "outcome": outcome}) or 0
+
+    ok, fb = n("ok"), n("fallback")
+    with respx.mock(assert_all_called=False) as m:
+        m.route(host="fake.openai.azure.com").mock(side_effect=httpx.ConnectError("down"))
+        await agent.propose(task())
+    fake_draft(monkeypatch)
+    await agent.propose(task())
+    assert (n("ok"), n("fallback")) == (ok + 1, fb + 1)

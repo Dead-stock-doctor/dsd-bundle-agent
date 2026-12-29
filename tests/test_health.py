@@ -27,3 +27,11 @@ def test_a2a_returns_valid_proposal():
     assert "MILK-1L" not in in_stock  # D38: the batch is only in task.batch
     assert "MILK-1L" in p.items and set(p.items) <= in_stock | {"MILK-1L"}
     assert p.price >= FIXTURE["limits"]["floor_price"] and p.bundle_price > p.price
+
+
+def test_metrics_endpoint():
+    """D61: every service serves Prometheus metrics at /metrics."""
+    from fastapi.testclient import TestClient as _Client
+
+    r = _Client(app).get("/metrics")
+    assert r.status_code == 200 and "dsd_llm_calls_total" in r.text
