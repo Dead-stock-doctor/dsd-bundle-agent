@@ -36,9 +36,17 @@ SYSTEM = (
 )
 
 
+
+USABLE_STATUSES = {"active", "pinned"}
+
+
+def usable_lessons(task: AgentTask) -> list:
+    """Only active and pinned lessons reach the model or get cited (D42); the orchestrator already drops the rest."""
+    return [x for x in task.lessons if x.status in USABLE_STATUSES]
+
 def build_prompt(task: AgentTask) -> str:
     stock = [s.model_dump() for s in task.stock if s.units > 0]
-    lessons = [{"lesson_id": lesson.lesson_id, "situation": lesson.situation, "advice": lesson.advice} for lesson in task.lessons]
+    lessons = [{"lesson_id": lesson.lesson_id, "situation": lesson.situation, "advice": lesson.advice} for lesson in usable_lessons(task)]
     return (f"AT-RISK BATCH: {task.batch.model_dump_json()}\nSTOCK: {json.dumps(stock)}\n"
             f"CONTEXT: {task.context.model_dump_json()}\nLESSONS: {json.dumps(lessons)}")
 
@@ -135,4 +143,4 @@ async def propose(task: AgentTask) -> Proposal | None:
         log.info(f"invalid draft items {d.items}", extra={"run_id": task.run_id})
         return None
     return to_proposal(task, d.items, d.bundle_price, f"{d.name}: {d.rationale}", LLM_CONFIDENCE,
-                       [lesson.lesson_id for lesson in task.lessons if lesson.lesson_id in d.lessons_used])
+                       [lesson.lesson_id for lesson in usable_lessons(task) if lesson.lesson_id in d.lessons_used])

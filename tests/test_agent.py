@@ -143,3 +143,12 @@ async def test_sold_out_batch_is_none(monkeypatch):
 async def test_real_llm_bundle():
     p = await agent.propose(task())
     assert p is None or p.confidence == 0.5
+
+
+async def test_a_retired_lesson_is_never_shown_or_cited(monkeypatch):
+    fake_draft(monkeypatch, lessons_used=["L1", "R1"])
+    t = task()
+    t.lessons = [Lesson(lesson_id="L1", situation="s", advice="a", alpha=3, beta=1, status="pinned"),
+                 Lesson(lesson_id="R1", situation="s", advice="old advice", alpha=1, beta=5, status="retired")]
+    assert "R1" not in agent.build_prompt(t) and "L1" in agent.build_prompt(t)
+    assert (await agent.propose(t)).lesson_ids == ["L1"]
