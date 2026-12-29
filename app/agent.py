@@ -5,6 +5,7 @@ import logging
 
 from pydantic import BaseModel, Field
 
+from dsd_common.metrics import record_llm
 from dsd_contracts import AgentTask, Proposal
 
 from .fallback import canned_items
@@ -138,7 +139,10 @@ async def propose(task: AgentTask) -> Proposal | None:
         d = await draft_bundle(task)
     except Exception as e:  # network error, timeout, bad output, not configured
         log.warning(f"LLM failed ({type(e).__name__}: {e}); using fallback", extra={"run_id": task.run_id})
+        record_llm("bundle_agent", "fallback" if settings.azure_openai_endpoint and settings.azure_openai_api_key
+                   else "unconfigured")
         return fallback(task)
+    record_llm("bundle_agent", "ok")
     if not valid_items(task, d.items):
         log.info(f"invalid draft items {d.items}", extra={"run_id": task.run_id})
         return None

@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Response
 
+from dsd_common.metrics import instrument
 from dsd_contracts import AgentTask, Proposal
 
 from .agent import propose, warm_up
@@ -19,6 +20,7 @@ async def lifespan(_: FastAPI):
     yield
 
 app = FastAPI(title=SERVICE, description="Bundle & Recipe agent (LLM)", lifespan=lifespan)
+instrument(app)
 
 
 @app.get("/health")
