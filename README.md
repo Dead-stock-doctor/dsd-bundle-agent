@@ -3,6 +3,14 @@
 
 Part of Dead Stock Doctor: the whole system, its docs and how to run it are in [dead-stock-doctor/dsd-platform](https://github.com/dead-stock-doctor/dsd-platform).
 
+**In short:**
+
+- LLM agent that proposes bundles (kits) to move at-risk stock with faster sellers.
+- Reads matching lessons from memory and cites them in its rationale.
+- Falls back to rules when no Azure OpenAI deployment is configured.
+- Proposes only; guardrails decide.
+- Owner: team-ai.
+
 - **Owner:** Person C, team `@dead-stock-doctor/team-ai`
 - **Port:** 8202
 - **Image:** `ghcr.io/dead-stock-doctor/dsd-bundle-agent:<git sha>` (and `:main`)
