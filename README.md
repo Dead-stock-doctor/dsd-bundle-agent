@@ -1,3 +1,34 @@
+<!-- repo-header -->
+# dsd-bundle-agent
+
+Part of Dead Stock Doctor: the whole system, its docs and how to run it are in [dead-stock-doctor/dsd-platform](https://github.com/dead-stock-doctor/dsd-platform).
+
+- **Owner:** Person C, team `@dead-stock-doctor/team-ai`
+- **Port:** 8202
+- **Image:** `ghcr.io/dead-stock-doctor/dsd-bundle-agent:<git sha>` (and `:main`)
+
+## Endpoints
+
+- `POST /a2a/tasks`
+- `GET /health`
+
+## Run
+
+```sh
+docker build -t dsd-bundle-agent . && docker run --env-file .env -p 8202:8202 dsd-bundle-agent
+# or the whole system: see dsd-platform (make clone-all && make up)
+```
+
+## Test
+
+```sh
+uv sync
+uv run ruff check .
+uv run pytest -q
+```
+
+<!-- /repo-header -->
+
 # bundle_agent
 
 Bundle & Recipe agent (LLM): proposes a 2–4 item meal kit around the at-risk batch.
